@@ -34,7 +34,7 @@ html, body {
 }
 
 .app {
-  display: grid; grid-template-columns: 344px 1fr; grid-template-rows: 58px 1fr;
+  display: grid; grid-template-columns: 344px 1fr; grid-template-rows: minmax(58px,auto) minmax(0,1fr);
   height: 100vh; overflow: hidden;
 }
 
@@ -160,10 +160,17 @@ header {
   margin-bottom: 16px; line-height: 1.65;
 }
 #btnProKit:target { outline: 3px solid #fff; outline-offset: 3px; }
-#scQrWrap img { width: 210px; border-radius: 10px; background: #fff; padding: 6px; margin: 8px auto 6px; display: block; }
+#scQrWrap img { width: min(210px,100%); border-radius: 10px; background: #fff; padding: 6px; margin: 8px auto 6px; display: block; }
 
+#btnProKit { scroll-margin-top: 170px; }
+header { flex-wrap: wrap; padding-block: 10px; }
+@media (max-width: 1100px) { .brand span { display: none; } }
+@media (max-width: 610px) {
+  .top-actions { width: 100%; display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .top-actions .btn { min-height: 42px; padding: 6px 2px; font-size: 11px; }
+}
 @media (max-width: 860px) {
-  .app { grid-template-columns: 1fr; grid-template-rows: 54px auto 1fr; height: auto; min-height: 100vh; overflow: auto; }
+  .app { grid-template-columns: 1fr; grid-template-rows: auto auto 1fr; height: auto; min-height: 100vh; overflow: auto; }
   .sidebar { border-right: none; border-bottom: 1px solid var(--border); order: 3; }
   .stage-wrap { order: 2; min-height: 360px; }
   .brand span { display: none; }
@@ -792,7 +799,9 @@ export function launchProduct(vision: string) {
   });
 
   const proModal = document.getElementById('proModal');
-  document.getElementById('btnProKit').addEventListener('click', () => {
+  document.getElementById('btnProKit').addEventListener('click', () => proModal.classList.add('open'));
+  document.getElementById('scQrDetails').addEventListener('toggle', e => {
+    if (!e.currentTarget.open || document.querySelector('#scQrWrap img')) return;
     const cfg = window.STUDIO_CHECKOUT || {};
     const qw = document.getElementById('scQrWrap');
     qw.innerHTML = '';
@@ -800,7 +809,7 @@ export function launchProduct(vision: string) {
       const u = window.STUDIO_BUILD_VIETQR_URL(cfg);
       if (u) qw.innerHTML = `<img src="${u}" alt="VietQR"><div style="font-size:11.5px;color:#e8b86d;">Scan VietQR (339.000đ · Memo: ${cfg.vndMemo || 'SHOTCRAFT'})</div>`;
     }
-    proModal.classList.add('open');
+
   });
   document.getElementById('btnPolarGo').addEventListener('click', () => {
     const cfg = window.STUDIO_CHECKOUT || {};
