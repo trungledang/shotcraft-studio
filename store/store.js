@@ -1,6 +1,10 @@
 'use strict';
 const $ = id => document.getElementById(id);
-const say = message => $('status').textContent = message;
+let noteAction=false;
+function say(message) {
+  $('status').textContent=message;
+  $('noteStatus').textContent=noteAction?message:'';
+}
 const palette = {paper:['#f6ebd6','#231f1b'],dark:['#1c2333','#ffedc9'],peach:['#ffc5a0','#37251e'],mint:['#b9e0d5','#153637']};
 let items = [], demo = true, art = null;
 const dimensions = () => $('size').value === 'ios' ? [1320,2868] : [1080,1920];
@@ -119,6 +123,7 @@ function refresh(){
 }
 function render(){
   $('replace').hidden=demo;
+  $('reuse').hidden=demo;
   $('sheets').replaceChildren();
   items.forEach((it,i)=>{
     const el=document.createElement('article');
@@ -131,14 +136,27 @@ function render(){
       c.setAttribute('aria-label','Preview '+(i+1)+' '+it.title);
     }
     update();input.oninput=()=>{update();refresh()};
-    const action=(s,label,fn)=>{
+    const action=(s,label,fn,rebuild=true)=>{
       const btn=document.createElement('button');btn.textContent=s;btn.title=label;
-      btn.setAttribute('aria-label',label+' '+(i+1));btn.onclick=()=>{fn();render()};
+      btn.setAttribute('aria-label',label+' '+(i+1));btn.onclick=()=>{
+        fn();
+        if(!rebuild)return;
+        const moved=items.indexOf(it);
+        const next=moved<0?Math.min(i,items.length-1):moved;
+        render();
+        if(moved<0 && demo){$('choose').focus();return}
+        const target=$('sheets').children[next];
+        const repeat=moved>=0 && Array.from(target.querySelectorAll('button')).find(b=>b.title===label);
+        (repeat || target.querySelector('input')).focus();
+      };
       el.querySelector('.row').append(btn);
     };
     if(i)action('←','Move earlier',()=>items.splice(i-1,0,items.splice(i,1)[0]));
     if(i+1<items.length)action('→','Move later',()=>items.splice(i+1,0,items.splice(i,1)[0]));
-    if(!demo)action('×','Remove screen',()=>{items.splice(i,1);if(!items.length)examples()});
+    if(!demo){
+      action('Swap','Swap image',()=>pick(i),false);
+      action('×','Remove screen',()=>{items.splice(i,1);if(!items.length)examples()});
+    }
     $('sheets').append(el);
   });
   refresh();
@@ -160,26 +178,97 @@ async function read(file,isArt=false) {
     return c;
   } finally {pic.close()}
 }
-async function run(fn) {
+async function run(fn,notes=false) {
   const area=document.querySelector('main');
+  const previous=document.activeElement;
+  noteAction=notes;
   area.inert=true;
   try{await fn()}catch(e){say(e.message||'Could not complete this step. Try a smaller batch.')}
-  finally{area.inert=false}
+  finally{
+    area.inert=false;noteAction=false;
+    if(previous?.isConnected && previous!==document.body)previous.focus({preventScroll:true});
+    else if(previous?.title==='Swap image' && typeof mode==='number')
+      $('sheets').children[mode]?.querySelector('button[title="Swap image"]')?.focus();
+  }
 }
-let replacing=false;
-$('choose').onclick=()=>{replacing=false;$('files').click()};
-$('replace').onclick=()=>{replacing=true;$('files').click()};
+function byName(list) {
+  const map=new Map(list.map(x=>[x.name,x]));
+  if(map.size!==list.length)throw Error('Duplicate filenames. Give each screen a unique name or use Swap. No changes made.');
+  return map;
+}
+let mode='add';
+function pick(next){
+  mode=next;
+  $('files').multiple=typeof mode!=='number';
+  $('files').click();
+}
+$('choose').onclick=()=>pick('add');
+$('replace').onclick=()=>pick('update');
 $('files').onchange=()=>run(async()=>{
   const batch=Array.from($('files').files);$('files').value='';
   if(!batch.length)return;
-  const next=demo||replacing?[]:items.slice();
-  if(batch.length+next.length>8)throw Error('Up to 8 per set. Remove a screen or choose fewer files.');
-  if(replacing && batch.length!==items.length)throw Error('Select exactly '+items.length+' images to keep captions in order.');
-  for(const file of batch.sort((a,b)=>a.name.localeCompare(b.name,'en',{numeric:true}))){
-    next.push({name:file.name,pic:await read(file),title:replacing?items[next.length]?.title||'':''});
+  const next=demo?[]:items.slice();
+  if(typeof mode==='number'){
+    next[mode]={name:batch[0].name,pic:await read(batch[0]),title:items[mode].title};
+  }else if(mode==='update'){
+    const current=byName(items), updates=byName(batch);
+    const unknown=batch.filter(f=>!current.has(f.name));
+    if(unknown.length) {
+      if(unknown.length!==items.length || batch.length!==items.length)
+        throw Error('Unmatched filename: '+unknown[0].name+'. Use Swap for a renamed image. No changes made.');
+      batch.sort(sortFiles);
+      const pairs=items.map((it,i)=>it.name+' → '+batch[i].name).join('\n');
+      if(!confirm('All filenames changed. Keep captions in the following order?\n\n'+pairs+'\n\nCancel to use Swap instead.'))return;
+      for(const [i,f] of batch.entries())next[i]={...items[i],pic:await read(f),name:f.name};
+    }else{
+      for(const [i,it] of items.entries()){
+        if(updates.has(it.name))next[i]={...it,pic:await read(updates.get(it.name))};
+      }
+    }
+  }else{
+    if(batch.length+next.length>8)throw Error('Up to 8 per set. Remove a screen or choose fewer files.');
+    for(const file of batch.sort(sortFiles))next.push({name:file.name,pic:await read(file),title:''});
   }
   items=next;demo=false;render();
 });
+function sortFiles(a,b){return a.name.localeCompare(b.name,'en',{numeric:true})}
+function folder(value) {
+  if(typeof value!=='string'||value.length>24||!/^[a-z]{2,3}(-[a-z0-9]{2,8}){0,3}$/i.test(value)||/^(con|prn|aux|nul)$/i.test(value))
+    throw Error('Use a language label such as en-US, ja-JP or zh-Hans.');
+  return value;
+}
+function download(blob,name) {
+  const a=document.createElement('a');
+  a.download=name;a.href=URL.createObjectURL(blob);
+  document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+}
+$('save').onclick=()=>run(async()=>{
+  byName(items);
+  const locale=folder($('locale').value.trim());
+  const data={shotcraft:1,locale,screens:items.map(({name,title})=>({name,title}))};
+  download(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),'ShotCraft-'+locale+'-captions.json');
+  say('Check your downloads. Next time add images with these filenames, then load the JSON.');
+},true);
+$('load').onclick=()=>$('notes').click();
+$('notes').onchange=()=>run(async()=>{
+  const file=$('notes').files[0];$('notes').value='';
+  if(!file)return;
+  const bad=Error('Choose a valid ShotCraft captions JSON file. No changes made.');
+  if(file.size>65536)throw bad;
+  let data;
+  try{data=JSON.parse(await file.text())}catch{throw bad}
+  if(data?.shotcraft!==1||!Array.isArray(data.screens)||data.screens.length>8)throw bad;
+  const locale=folder(data.locale),current=byName(items);
+  if(data.screens.some(s=>typeof s?.name!=='string'||typeof s.title!=='string'||s.title.length>96||/[\r\n]/.test(s.title)))throw bad;
+  const saved=byName(data.screens);
+  if(saved.size!==current.size || items.some(it=>!saved.has(it.name)))
+    throw Error('Add the same set of filenames as the saved captions. No changes made.');
+  const next=data.screens.map(({name,title})=>({...current.get(name),title}));
+  if(items.some(it=>it.title && it.title!==saved.get(it.name).title) &&
+    !confirm('Replace your current captions with the saved set?'))return;
+  items=next;$('locale').value=locale;render();
+  if(!demo && items.every(it=>it.valid))say('Restored captions and order for '+locale+'. Check your size and backdrop before export.');
+},true);
 $('photo').onclick=()=>{
   if(art){art=null;$('photo').textContent='Use artwork';render()}
   else $('art').click();
@@ -191,9 +280,7 @@ $('art').onchange=()=>run(async()=>{
 $('size').onchange=render;
 $('theme').onchange=()=>{art=null;$('photo').textContent='Use artwork';render()};
 $('zip').onclick=()=>run(async()=>{
-  const locale=$('locale').value.trim();
-  if(!/^[a-z]{2,3}(-[a-z0-9]{2,8}){0,3}$/i.test(locale)||/^(con|prn|aux|nul)$/i.test(locale))
-    throw Error('Use a language label such as en-US, ja-JP or zh-Hans.');
+  const locale=folder($('locale').value.trim());
   const files={},c=document.createElement('canvas');
   const prefix=$('size').value+'-'+dimensions().join('x');
   for(const [i,it] of items.entries()){
@@ -205,9 +292,7 @@ $('zip').onclick=()=>run(async()=>{
   }
   c.width=c.height=1;
   const zip=new Blob([fflate.zipSync(files,{level:0})],{type:'application/zip'});
-  const a=document.createElement('a');
-  a.download='ShotCraft-'+prefix+'-'+locale+'.zip';a.href=URL.createObjectURL(zip);
-  document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+  download(zip,'ShotCraft-'+prefix+'-'+locale+'.zip');
   say('ZIP created · '+items.length+' JPEGs in '+locale+'. Check your downloads.');
   count(demo?'shotcraft-sample':'shotcraft-'+$('size').value+'-zip');
 });

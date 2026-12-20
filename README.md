@@ -4,7 +4,13 @@
 
 ![Three sample store images for a fictional audio player](store/preview.jpg)
 
-Choose up to eight portrait screenshots from one language and platform. Edit captions and export a ZIP of numbered JPEGs for iPhone (1320 × 2868) or Google Play (1080 × 1920). Replace the set in filename order to keep your captions when a build changes. The language code labels the folder. Supply your own translations and check the result against the store guidelines.
+Choose up to eight portrait screenshots from one language and platform. Edit captions and export a ZIP of numbered JPEGs for iPhone (1320 × 2868) or Google Play (1080 × 1920). Supply your own translations and check the result against the store guidelines.
+
+## Updating a build
+
+Give each screen a stable name like `search.png` or `player.png`. Put your strongest screen first, even if its filename sorts last. **Update by filename** replaces one or more matching images in place. Use **Swap** on a single card if its name changed.
+
+Before closing the tab, choose **Save captions** below the previews. Next time add the same filenames from the new build, then **Load captions** to restore order, text and folder label. Select your output size and backdrop again. The small, editable JSON file contains filenames and copy. Keep it private.
 
 Images and captions stay in your browser. The online batch editor counts opens, ZIP creation and link clicks in aggregate, respecting DNT and GPC. ZIP library [fflate 0.8.4](store/fflate-LICENSE.txt).
 
