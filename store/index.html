@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Free App Store &amp; Google Play screenshot generator | ShotCraft</title>
+<meta name="description" content="Batch up to 8 portrait app screenshots. Add captions, keep the whole screen, and download a numbered JPEG set by language. No uploads, login or watermark.">
+<link rel="canonical" href="https://trungledang.github.io/shotcraft-studio/store/">
+<meta property="og:title" content="Make a set of store screenshots with ShotCraft">
+<meta property="og:description" content="One set of captions, ordered files, exact phone sizes. Runs locally in your browser.">
+<meta property="og:image" content="https://trungledang.github.io/shotcraft-studio/store/preview.jpg">
+<meta name="referrer" content="no-referrer">
+<style>
+@font-face{font-family:Be;src:url(../fonts/BeVietnamPro-Regular.ttf)}
+@font-face{font-family:Be;font-weight:600;src:url(../fonts/BeVietnamPro-SemiBold.ttf)}
+@font-face{font-family:Lora;src:url(../fonts/Lora.ttf);font-weight:400 700}
+*{box-sizing:border-box}body{margin:0;background:#111315;color:#f5f1e8;font:14px/1.5 Be,system-ui,sans-serif}
+main,header,footer{max-width:1350px;margin:auto;padding:0 4vw}
+header,footer,.line,.tools,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{padding-top:21px;padding-bottom:20px;border-bottom:1px solid #353638}
+a{color:#ebc58a;text-underline-offset:4px}header a{text-decoration:none}
+.logo{font:600 21px Lora;color:#fff}.logo b{display:inline-grid;place-items:center;background:#ebbd78;color:#151619;width:32px;height:32px;border-radius:9px;margin-right:10px}
+h1{font:500 clamp(30px,3.2vw,48px)/1.15 Lora,Georgia,serif;letter-spacing:-.04em;margin:0 0 8px}
+p{margin:0;color:#bfc1c3}main{padding-top:30px}.line{margin-bottom:24px}
+button,select,input{font:inherit;color:inherit;background:#202327;border:1px solid #414448;border-radius:8px;padding:10px 12px;min-height:44px;min-width:0}
+button,select{cursor:pointer}button:hover{border-color:#ecc080}.primary{background:#f1c789;color:#191715;font-weight:600;border:0;padding:13px 18px}.primary:hover{background:#ffdcaa}
+button:disabled{cursor:wait;opacity:.6}button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #9ce2e0;outline-offset:3px}
+.tools{align-items:end;justify-content:flex-start;margin-bottom:15px;gap:12px}label{display:grid;gap:5px;font-size:12px;color:#bcbdbf}
+label input,label select{font-size:14px;color:#faf7f1}#locale{width:105px}
+#status{min-height:23px;font-size:13px;color:#e9c589}
+#sheets{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:24px 18px;margin:12px 0 24px}
+article{min-width:0}canvas{display:block;width:100%;max-height:clamp(365px,52vh,660px);object-fit:contain;margin:0 auto;background:#1c1e20;border-radius:6px}
+article input{width:100%;font-size:15px}article label{margin-top:10px}
+.row{flex-wrap:nowrap;gap:5px;margin-top:7px}small{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;flex:1;color:#abafb4}
+.row button{padding:3px 9px;min-height:32px;background:none;font-size:13px}
+#photo{max-width:220px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+details{padding:18px 0;border-top:1px solid #37383a;line-height:1.7}summary{cursor:pointer}details p{max-width:76ch;margin:10px 0}
+footer{padding-top:18px;padding-bottom:36px;border-top:1px solid #37383a;font-size:13px}
+#offer{margin:5px 0 20px;color:#e9c589}#offer a{font-weight:600}
+@media(max-width:720px){.tools label:first-child{width:100%}select{max-width:100%}header{font-size:12px}main{padding-top:20px}.tools{gap:8px}.line{margin-bottom:14px}.primary{flex:1 0 auto}#replace{flex:1 0 auto}#sheets{grid-template-columns:1fr 1fr;gap:18px 10px}article input{font-size:16px;padding:8px 5px}.row{flex-wrap:wrap}small{flex-basis:100%}.tools label:first-child select{width:100%}.row button{min-height:39px}canvas{max-height:400px}}
+@media(max-width:355px){#sheets{grid-template-columns:1fr}}
+</style>
+<script src="fflate.js" defer></script>
+<script src="store.js" defer></script>
+</head>
+<body>
+<header><a href="../" class="logo"><b>S</b>ShotCraft</a><a href="../">Single screenshot editor ↗</a></header>
+<main>
+<div class="line"><div><h1>Store screenshots</h1><p>Up to 8 portrait screens. Local processing, no watermark.</p></div>
+<button id="replace" hidden>Replace set, keep captions</button>
+<button id="choose" class="primary">＋ Add screenshots</button>
+<input hidden type="file" id="files" accept="image/png,image/jpeg,image/webp" multiple>
+</div>
+<div class="tools">
+<label>Output size<select id="size"><option value="ios">iPhone 6.9″ · 1320 × 2868</option><option value="play">Google Play · 1080 × 1920</option></select></label>
+<label>Folder label<input id="locale" value="en-US" maxlength="24" spellcheck="false"></label>
+<label>Backdrop<select id="theme"><option value="paper">Parchment</option><option value="dark">Midnight</option><option value="peach">Apricot</option><option value="mint">Sea glass</option></select></label>
+<button id="photo">Use artwork</button><input hidden id="art" type="file" accept="image/png,image/jpeg,image/webp">
+<button id="zip" class="primary">Download ZIP ↓</button>
+</div>
+<p id="status" role="status" aria-live="polite">Loading example…</p>
+<section id="sheets" aria-label="Ordered screenshot previews"></section>
+<p id="offer">Need a backdrop? Import your own or use the six 4K backgrounds in the <a id="kit" href="../#btnProKit" target="_blank" rel="noopener">ShotCraft Pro Launch Kit · $14 USD</a>.</p>
+<details><summary>How to prepare a localized set</summary>
+<p>Choose portrait PNG, JPEG or WebP files from the actual build for one store and language. The first batch replaces the examples. Files sort by name within a batch. Use the arrows to reorder. To update a build, replace the set with the same number of images. Captions stay in position. Tap a caption to edit it, or clear it for an image without text.</p>
+<p>Set the folder label to a language code such as ja-JP or de-DE. This labels files only. Supply your own translated interface and captions. Download your ZIP before refreshing. Each set contains full-size JPEGs without transparency.</p>
+<p>The device sizes are presets. Check the final artwork against the <a href="https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications">Apple sizes</a>, <a href="https://developer.apple.com/app-store/review/guidelines/#accurate-metadata">Apple review guidelines</a> and <a href="https://support.google.com/googleplay/android-developer/answer/9866151?hl=en">Google Play requirements</a>. Use actual gameplay where required. Store approval is up to each platform.</p>
+<p>Files and captions stay in this tab. We count page opens, ZIP creation and link clicks in aggregate. No cookies or visitor IDs. Links may carry a channel label. Do Not Track and Global Privacy Control disable these counts. ZIP handling uses <a href="fflate-LICENSE.txt">fflate</a>.</p>
+</details>
+</main>
+<footer><span>Indie Craft Studio</span><a id="inquiry" href="https://bsky.app/profile/trungforwork17.bsky.social" target="_blank" rel="noopener">Ask about a custom screenshot set on Bluesky ↗</a></footer>
+</body></html>
