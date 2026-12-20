@@ -16,6 +16,8 @@ Images and captions stay in your browser. The online batch editor counts opens, 
 
 [View the fictional audio app in English, Japanese and Indonesian](store/soundscapes.pdf) · 3-page PDF, 2 MB
 
+[Try the same screens with two sets of headlines](https://trungledang.github.io/shotcraft-studio/store/Soundscapes-sample.zip) · ZIP, 2 MB. Extract the files, add the three PNGs from one language folder, then load A-captions.json or B-captions.json below the previews. Compare at phone size. These are illustrative translations for a fictional app.
+
 ## Single image editor
 
 Paste any screenshot (Ctrl+V) or code snippet into studio-lit macOS, Browser, iPhone 16 Pro & Editorial frames over real-time WebGL GLSL physical-light backdrops. Free zero-watermark 4K PNG export.
